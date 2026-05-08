@@ -1,0 +1,167 @@
+import os
+import shutil
+import logging
+from datetime import datetime
+1
+# =========================
+# LOGGING CONFIGURATION
+# =========================
+LOG_FOLDER = "logs"
+os.makedirs(LOG_FOLDER, exist_ok=True)
+logging.basicConfig(
+filename=os.path.join(LOG_FOLDER, "automation.log"),
+level=logging.INFO,
+format="%(asctime)s - %(levelname)s - %(message)s"
+)
+# =========================
+# FILE CATEGORIES
+# =========================
+FILE_CATEGORIES = {
+"Images": [".jpg", ".jpeg", ".png", ".gif"],
+"Documents": [".pdf", ".docx", ".txt", ".pptx", ".xlsx"],
+"Videos": [".mp4", ".mkv", ".avi"],
+"Music": [".mp3", ".wav"],
+"Archives": [".zip", ".rar"],
+"Python_Files": [".py"],
+"Others": []
+}
+# =========================
+# HELPER FUNCTIONS
+# =========================
+def create_folder_if_not_exists(folder_path):
+"""Create folder if it does not exist."""
+if not os.path.exists(folder_path):
+os.makedirs(folder_path)
+logging.info(f"Created folder: {folder_path}")
+def get_category(file_extension):
+"""Return category name based on file extension."""
+for category, extensions in FILE_CATEGORIES.items():
+if file_extension.lower() in extensions:
+2
+return category
+return "Others"
+def rename_file_if_exists(destination_folder, file_name):
+"""Rename file if duplicate exists."""
+base_name, extension = os.path.splitext(file_name)
+counter = 1
+new_name = file_name
+while os.path.exists(os.path.join(destination_folder, new_name)):
+new_name = f"{base_name}_{counter}{extension}"
+counter += 1
+return new_name
+# =========================
+# FILE SORTING FUNCTION
+# =========================
+def organize_files(source_folder):
+"""Organize files into folders based on extension."""
+try:
+if not os.path.exists(source_folder):
+raise FileNotFoundError("The specified folder does not exist.")
+files = os.listdir(source_folder)
+if not files:
+print("No files found in the folder.")
+return
+for file in files:
+file_path = os.path.join(source_folder, file)
+if os.path.isfile(file_path):
+_, extension = os.path.splitext(file)
+category = get_category(extension)
+category_folder = os.path.join(source_folder, category)
+create_folder_if_not_exists(category_folder)
+3
+new_file_name = rename_file_if_exists(category_folder, file)
+destination_path = os.path.join(category_folder, new_file_name)
+shutil.move(file_path, destination_path)
+logging.info(f"Moved: {file} -> {category}/")
+print(f"Moved: {file} -> {category}/")
+except Exception as error:
+logging.error(f"Error during organization: {error}")
+print(f"Error: {error}")
+# =========================
+# FILE RENAMING FUNCTION
+# =========================
+def rename_files(source_folder, prefix):
+"""Rename all files with a custom prefix."""
+try:
+if not os.path.exists(source_folder):
+raise FileNotFoundError("Folder does not exist.")
+files = os.listdir(source_folder)
+count = 1
+for file in files:
+old_path = os.path.join(source_folder, file)
+if os.path.isfile(old_path):
+extension = os.path.splitext(file)[1]
+new_name = f"{prefix}_{count}{extension}"
+new_path = os.path.join(source_folder, new_name)
+os.rename(old_path, new_path)
+logging.info(f"Renamed: {file} -> {new_name}")
+print(f"Renamed: {file} -> {new_name}")
+count += 1
+except Exception as error:
+logging.error(f"Error during renaming: {error}")
+print(f"Error: {error}")
+4
+# =========================
+# TEMP FILE CLEANING
+# =========================
+def clean_temp_files(source_folder):
+"""Delete temporary files like .tmp and .log."""
+TEMP_EXTENSIONS = [".tmp", ".log", ".bak"]
+try:
+if not os.path.exists(source_folder):
+raise FileNotFoundError("Folder does not exist.")
+deleted_count = 0
+for file in os.listdir(source_folder):
+file_path = os.path.join(source_folder, file)
+if os.path.isfile(file_path):
+_, extension = os.path.splitext(file)
+if extension.lower() in TEMP_EXTENSIONS:
+os.remove(file_path)
+logging.info(f"Deleted temp file: {file}")
+print(f"Deleted temp file: {file}")
+deleted_count += 1
+print(f"Total temp files deleted: {deleted_count}")
+except Exception as error:
+logging.error(f"Error during cleanup: {error}")
+print(f"Error: {error}")
+# =========================
+# MAIN MENU
+# =========================
+def main():
+print("\n========== SMART FILE ORGANIZER ==========")
+print("1. Organize Files")
+print("2. Rename Files")
+5
+print("3. Clean Temporary Files")
+print("4. Exit")
+while True:
+try:
+choice = input("\nEnter your choice (1-4): ")
+if choice == "1":
+folder = input("Enter folder path to organize: ")
+organize_files(folder)
+elif choice == "2":
+folder = input("Enter folder path to rename files: ")
+prefix = input("Enter new file prefix: ")
+rename_files(folder, prefix)
+elif choice == "3":
+folder = input("Enter folder path to clean temp files: ")
+clean_temp_files(folder)
+elif choice == "4":
+print("Exiting program...")
+logging.info("Program exited successfully.")
+break
+else:
+print("Invalid choice. Please enter between 1 and 4.")
+except KeyboardInterrupt:
+print("\nProgram interrupted by user.")
+logging.warning("Program interrupted by user.")
+break
+except Exception as error:
+logging.error(f"Unexpected Error: {error}")
+print(f"Unexpected Error: {error}")
+# =========================
+# PROGRAM START
+# =========================
+if __name__ == "__main__":
+main()
